@@ -1,6 +1,6 @@
 # Website Bán Sản Phẩm Giữ Nhiệt Elmich (BTL Nhóm 2)
 
-Bài tập lớn môn Phát triển ứng dụng Web xây dựng bằng **HTML / CSS / JS thuần + PHP (`mysqli`) + MySQL (Laragon)**.
+
 
 ## Chức năng chính
 - **Trang khách hàng**
