@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/connect.php';
-require_once __DIR__ . '/includes/functions.php';
+include 'connect.php';
+require_once 'includes/functions.php';
 
 if (daDangNhap()) {
     header('Location: index.php');
@@ -15,10 +15,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($tenDangNhap === '' || $matKhau === '') {
         $loi = 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.';
     } else {
-        $stmt = mysqli_prepare($conn, "SELECT * FROM nguoi_dung WHERE ten_dang_nhap = ?");
-        mysqli_stmt_bind_param($stmt, 's', $tenDangNhap);
-        mysqli_stmt_execute($stmt);
-        $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+        $tenEsc = mysqli_real_escape_string($conn, $tenDangNhap);
+        $sql = "SELECT * FROM nguoi_dung WHERE ten_dang_nhap = '$tenEsc'";
+        $user = mysqli_fetch_assoc(mysqli_query($conn, $sql));
 
         if ($user && (password_verify($matKhau, $user['mat_khau']) || $matKhau === $user['mat_khau'])) {
             $_SESSION['nguoi_dung'] = [

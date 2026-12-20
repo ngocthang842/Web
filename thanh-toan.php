@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/connect.php';
-require_once __DIR__ . '/includes/functions.php';
+include 'connect.php';
+require_once 'includes/functions.php';
 
 if (empty($_SESSION['gio_hang']) && !isset($_GET['thanh_cong'])) {
     header('Location: gio-hang.php');
@@ -39,26 +39,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($dsGioHang)) {
     if ($hoTen === '' || $sdt === '' || $diaChi === '') {
         $loi = 'Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ giao hàng.';
     } else {
-        $nguoiDungId = daDangNhap() ? (int)$_SESSION['nguoi_dung']['id'] : null;
+        $nguoiDungId = daDangNhap() ? (int)$_SESSION['nguoi_dung']['id'] : 'NULL';
+        $hoTenEsc = mysqli_real_escape_string($conn, $hoTen);
+        $sdtEsc = mysqli_real_escape_string($conn, $sdt);
+        $diaChiEsc = mysqli_real_escape_string($conn, $diaChi);
+        $ghiChuEsc = mysqli_real_escape_string($conn, $ghiChu);
+        $ptEsc = mysqli_real_escape_string($conn, $phuongThuc);
 
-        $stmt = mysqli_prepare($conn, "INSERT INTO don_hang (nguoi_dung_id, ho_ten_nguoi_nhan, so_dien_thoai, dia_chi_giao, ghi_chu, phuong_thuc_thanh_toan, tong_tien) VALUES (?, ?, ?, ?, ?, ?, ?)");
-        mysqli_stmt_bind_param($stmt, 'isssssi', $nguoiDungId, $hoTen, $sdt, $diaChi, $ghiChu, $phuongThuc, $tongThanhToan);
+        $sql = "INSERT INTO don_hang (nguoi_dung_id, ho_ten_nguoi_nhan, so_dien_thoai, dia_chi_giao, ghi_chu, phuong_thuc_thanh_toan, tong_tien)
+                VALUES ($nguoiDungId, '$hoTenEsc', '$sdtEsc', '$diaChiEsc', '$ghiChuEsc', '$ptEsc', $tongThanhToan)";
 
-        if (mysqli_stmt_execute($stmt)) {
+        if (mysqli_query($conn, $sql)) {
             $donHangId = mysqli_insert_id($conn);
-
-            $stmtCt = mysqli_prepare($conn, "INSERT INTO chi_tiet_don_hang (don_hang_id, san_pham_id, so_luong, don_gia) VALUES (?, ?, ?, ?)");
-            $stmtKho = mysqli_prepare($conn, "UPDATE san_pham SET so_luong_ton = GREATEST(0, so_luong_ton - ?) WHERE id = ?");
 
             foreach ($dsGioHang as $item) {
                 $spId = (int)$item['id'];
                 $slMua = (int)$item['so_luong_mua'];
                 $donGia = (int)$item['gia_moi'];
-                mysqli_stmt_bind_param($stmtCt, 'iiii', $donHangId, $spId, $slMua, $donGia);
-                mysqli_stmt_execute($stmtCt);
-
-                mysqli_stmt_bind_param($stmtKho, 'ii', $slMua, $spId);
-                mysqli_stmt_execute($stmtKho);
+                mysqli_query($conn, "INSERT INTO chi_tiet_don_hang (don_hang_id, san_pham_id, so_luong, don_gia) VALUES ($donHangId, $spId, $slMua, $donGia)");
+                mysqli_query($conn, "UPDATE san_pham SET so_luong_ton = GREATEST(0, so_luong_ton - $slMua) WHERE id = $spId");
             }
 
             $_SESSION['gio_hang'] = [];
@@ -130,9 +129,9 @@ $user = $_SESSION['nguoi_dung'] ?? [];
                                 <option value="Chuyển khoản">Chuyển khoản ngân hàng</option>
                             </select>
                         </div>
-                        <div id="qr" style="display:none; text-align:center;">
-                            <img src="https://img.vietqr.io/image/MB-SO_TK_CUA_BAN-compact.png?amount=<?php echo $tongThanhToan; ?>" width="200">
-                            <p>Quét mã để chuyển <b><?php echo formatTien($tongThanhToan); ?></b></p>
+                        <div id="qr" style="display:none; text-align:center; margin-bottom:14px;">
+                            <img src="assets/qr-thanh-toan.png" alt="Mã QR thanh toán" style="width:240px; max-width:100%; margin:0 auto; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.12);">
+                            <p style="margin-top:8px;">Quét mã để chuyển <b><?php echo formatTien($tongThanhToan); ?></b></p>
                         </div>
                         <script>
                         var chonThanhToan = document.querySelector('select[name="phuong_thuc"]');

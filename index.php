@@ -19,36 +19,24 @@ $trang = isset($_GET['trang']) ? max(1, (int)$_GET['trang']) : 1;
 $gioiHan = 8;
 $viTri = ($trang - 1) * $gioiHan;
 
-// Xây dựng câu điều kiện WHERE
+// Xây dựng câu điều kiện WHERE (kiểu mysqli_query đơn giản)
 $dieuKien = [];
-$params = [];
-$types = '';
 
 if ($tuKhoaTim !== '') {
-    $dieuKien[] = "(sp.ten_san_pham LIKE ? OR sp.mo_ta LIKE ? OR sp.mau_sac LIKE ?)";
-    $like = '%' . $tuKhoaTim . '%';
-    $params[] = $like;
-    $params[] = $like;
-    $params[] = $like;
-    $types .= 'sss';
+    $tuEsc = mysqli_real_escape_string($conn, $tuKhoaTim);
+    $dieuKien[] = "(sp.ten_san_pham LIKE '%$tuEsc%' OR sp.mo_ta LIKE '%$tuEsc%' OR sp.mau_sac LIKE '%$tuEsc%')";
 }
 
 if (!empty($chonMau)) {
-    $placeholders = implode(',', array_fill(0, count($chonMau), '?'));
-    $dieuKien[] = "sp.mau_sac IN ($placeholders)";
+    $dsMauSql = [];
     foreach ($chonMau as $m) {
-        $params[] = $m;
-        $types .= 's';
+        $dsMauSql[] = "'" . mysqli_real_escape_string($conn, $m) . "'";
     }
+    $dieuKien[] = "sp.mau_sac IN (" . implode(',', $dsMauSql) . ")";
 }
 
 if (!empty($chonDanhMuc)) {
-    $placeholders = implode(',', array_fill(0, count($chonDanhMuc), '?'));
-    $dieuKien[] = "sp.danh_muc_id IN ($placeholders)";
-    foreach ($chonDanhMuc as $dmId) {
-        $params[] = $dmId;
-        $types .= 'i';
-    }
+    $dieuKien[] = "sp.danh_muc_id IN (" . implode(',', $chonDanhMuc) . ")";
 }
 
 if (!empty($chonDungTich)) {
@@ -86,12 +74,8 @@ elseif ($sapXep === 'ten_az') $orderBy = 'sp.ten_san_pham ASC';
 
 // Đếm tổng số sản phẩm
 $sqlDem = "SELECT COUNT(*) AS tong FROM san_pham sp $whereClause";
-$stmtDem = mysqli_prepare($conn, $sqlDem);
-if (!empty($params)) {
-    mysqli_stmt_bind_param($stmtDem, $types, ...$params);
-}
-mysqli_stmt_execute($stmtDem);
-$tongSanPham = (int)mysqli_fetch_assoc(mysqli_stmt_get_result($stmtDem))['tong'];
+$resDem = mysqli_query($conn, $sqlDem);
+$tongSanPham = (int)mysqli_fetch_assoc($resDem)['tong'];
 $tongTrang = max(1, (int)ceil($tongSanPham / $gioiHan));
 if ($trang > $tongTrang) {
     $trang = $tongTrang;
@@ -104,15 +88,8 @@ $sqlSp = "SELECT sp.*, dm.ten_danh_muc
           LEFT JOIN danh_muc dm ON sp.danh_muc_id = dm.id
           $whereClause
           ORDER BY $orderBy
-          LIMIT ? OFFSET ?";
-$stmtSp = mysqli_prepare($conn, $sqlSp);
-$paramsSp = $params;
-$paramsSp[] = $gioiHan;
-$paramsSp[] = $viTri;
-$typesSp = $types . 'ii';
-mysqli_stmt_bind_param($stmtSp, $typesSp, ...$paramsSp);
-mysqli_stmt_execute($stmtSp);
-$resSp = mysqli_stmt_get_result($stmtSp);
+          LIMIT $gioiHan OFFSET $viTri";
+$resSp = mysqli_query($conn, $sqlSp);
 
 $dsSanPham = [];
 while ($row = mysqli_fetch_assoc($resSp)) {

@@ -1,6 +1,6 @@
 <?php
-require_once __DIR__ . '/connect.php';
-require_once __DIR__ . '/includes/functions.php';
+include 'connect.php';
+require_once 'includes/functions.php';
 
 if (daDangNhap()) {
     header('Location: index.php');
@@ -22,16 +22,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($matKhau !== $nhapLaiMk) {
         $loi = 'Mật khẩu nhập lại không khớp.';
     } else {
-        $stmtCheck = mysqli_prepare($conn, "SELECT id FROM nguoi_dung WHERE ten_dang_nhap = ?");
-        mysqli_stmt_bind_param($stmtCheck, 's', $tenDangNhap);
-        mysqli_stmt_execute($stmtCheck);
-        if (mysqli_fetch_assoc(mysqli_stmt_get_result($stmtCheck))) {
+        $tenEsc = mysqli_real_escape_string($conn, $tenDangNhap);
+        $check = mysqli_query($conn, "SELECT id FROM nguoi_dung WHERE ten_dang_nhap = '$tenEsc'");
+        if (mysqli_fetch_assoc($check)) {
             $loi = 'Tên đăng nhập này đã tồn tại.';
         } else {
             $matKhauHash = password_hash($matKhau, PASSWORD_DEFAULT);
-            $stmt = mysqli_prepare($conn, "INSERT INTO nguoi_dung (ten_dang_nhap, mat_khau, ho_ten, email, so_dien_thoai, dia_chi, vai_tro) VALUES (?, ?, ?, ?, ?, ?, 'khach_hang')");
-            mysqli_stmt_bind_param($stmt, 'ssssss', $tenDangNhap, $matKhauHash, $hoTen, $email, $sdt, $diaChi);
-            if (mysqli_stmt_execute($stmt)) {
+            $hoTenEsc = mysqli_real_escape_string($conn, $hoTen);
+            $emailEsc = mysqli_real_escape_string($conn, $email);
+            $sdtEsc = mysqli_real_escape_string($conn, $sdt);
+            $diaChiEsc = mysqli_real_escape_string($conn, $diaChi);
+            $sql = "INSERT INTO nguoi_dung (ten_dang_nhap, mat_khau, ho_ten, email, so_dien_thoai, dia_chi, vai_tro)
+                    VALUES ('$tenEsc', '$matKhauHash', '$hoTenEsc', '$emailEsc', '$sdtEsc', '$diaChiEsc', 'khach_hang')";
+            if (mysqli_query($conn, $sql)) {
                 header('Location: dang-nhap.php?dang_ky=1');
                 exit;
             } else {

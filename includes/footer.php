@@ -34,7 +34,7 @@
             </div>
         </div>
 
-        <div class="footer-cuoi">© 2026 BTL Nhóm 5 - Lớp DCCTCT69_09</div>
+        <div class="footer-cuoi">© 2026 BTL Nhóm 2</div>
     </footer>
 
     <script src="script.js"></script>
